@@ -1,0 +1,167 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Rol {
+  admin
+  doktor
+  asistan
+}
+
+enum PhotoSetType {
+  intake
+  pre
+  post
+  followup
+}
+
+enum Aci {
+  front
+  angle45
+  profile
+}
+
+enum ProcedureTip {
+  botox
+  dolgu
+  lazer
+  peeling
+  diger
+}
+
+enum ReminderDurum {
+  bekliyor
+  gonderildi
+  iptal
+}
+
+model User {
+  id        String   @id @default(cuid())
+  ad        String
+  rol       Rol
+  createdAt DateTime @default(now())
+  logs      AuditLog[]
+}
+
+model Patient {
+  id          String      @id @default(cuid())
+  adSoyad     String
+  tel         String
+  dogumTarihi DateTime?
+  notlar      String?
+  consents    Consent[]
+  photoSets   PhotoSet[]
+  labReports  LabReport[]
+  aiReports   AiReport[]
+  procedures  Procedure[]
+  reminders   Reminder[]
+}
+
+model Consent {
+  id            String   @id @default(cuid())
+  patientId     String
+  kvkk          Boolean
+  fotoIzin      Boolean
+  tahlilIzin    Boolean
+  whatsappIzin  Boolean
+  marketingIzin Boolean
+  createdAt     DateTime @default(now())
+  patient       Patient  @relation(fields: [patientId], references: [id])
+}
+
+model PhotoSet {
+  id        String       @id @default(cuid())
+  patientId String
+  tip       PhotoSetType
+  createdAt DateTime     @default(now())
+  patient   Patient      @relation(fields: [patientId], references: [id])
+  photos    Photo[]
+  aiReports AiReport[]
+}
+
+model Photo {
+  id          String   @id @default(cuid())
+  photoSetId  String
+  aci         Aci
+  url         String
+  kaliteSkoru Float?
+  metaJson    Json?
+  photoSet    PhotoSet @relation(fields: [photoSetId], references: [id])
+}
+
+model LabReport {
+  id          String   @id @default(cuid())
+  patientId   String
+  tarih       DateTime
+  fileUrl     String
+  etiketler   Json?
+  patient     Patient  @relation(fields: [patientId], references: [id])
+  values      LabValue[]
+  aiReports   AiReport[]
+}
+
+model LabValue {
+  id          String   @id @default(cuid())
+  labReportId String
+  ad          String
+  deger       String
+  birim       String
+  referansMin Float?
+  referansMax Float?
+  labReport   LabReport @relation(fields: [labReportId], references: [id])
+}
+
+model AiReport {
+  id                String   @id @default(cuid())
+  patientId         String
+  photoSetId        String
+  labReportId       String?
+  bulgularJson      Json
+  riskFlagsJson     Json
+  ozetText          String
+  createdAt         DateTime @default(now())
+  clinicianApproved Boolean  @default(false)
+  clinicianNote     String?
+  patient           Patient  @relation(fields: [patientId], references: [id])
+  photoSet          PhotoSet @relation(fields: [photoSetId], references: [id])
+  labReport         LabReport? @relation(fields: [labReportId], references: [id])
+}
+
+model Procedure {
+  id        String       @id @default(cuid())
+  patientId String
+  tip       ProcedureTip
+  tarih     DateTime
+  tekrarAy  Int
+  notlar    String?
+  patient   Patient      @relation(fields: [patientId], references: [id])
+  reminders Reminder[]
+}
+
+model Reminder {
+  id                String       @id @default(cuid())
+  patientId         String
+  procedureId       String?
+  kanal             String
+  hedefTarih        DateTime
+  planlananGonderim DateTime
+  durum             ReminderDurum
+  patient           Patient      @relation(fields: [patientId], references: [id])
+  procedure         Procedure?   @relation(fields: [procedureId], references: [id])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String
+  action    String
+  entity    String
+  entityId  String
+  createdAt DateTime @default(now())
+  ip        String
+  user      User     @relation(fields: [userId], references: [id])
+}
